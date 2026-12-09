@@ -1,0 +1,30 @@
+services:
+  pdns:
+    image: powerdns/pdns-auth-49:latest
+    container_name: pdns
+    ports:
+      - "5353:53/tcp"
+      - "5353:53/udp"
+      - "8081:8081"
+    environment:
+      - PDNS_LAUNCH=gsqlite3
+      - PDNS_GSQLITE3_DATABASE=/var/lib/powerdns/pdns.sqlite3
+    volumes:
+      - pdns_data:/var/lib/powerdns
+      - ./pdns.d/api.conf:/etc/powerdns/pdns.d/api.conf:ro
+
+  automation:
+    build: .
+    container_name: pdns-automation
+    ports:
+      - "8000:8000"
+    environment:
+      - PDNS_API_URL=http://pdns:8081      # 'pdns' resolves via Docker's internal DNS on this compose network
+      - PDNS_API_KEY=demo-api-key-change-me
+      - BASE_ZONE=clients.example.com.
+      - NAMESERVERS=ns1.example.com.
+    depends_on:
+      - pdns
+
+volumes:
+  pdns_data:
